@@ -63,6 +63,7 @@ for cid in ids:
         print("STAT",cid,"top_keys",list(st.keys())[:12])
         items=st.get("items",[])
         if isinstance(items,list):
+            print("ITEM_COUNT",cid,len(items))
             for entry in items[:1]:
                 total=entry.get("total",{})
                 print("TOTAL",cid,"types",list(total.keys()) if isinstance(total,dict) else type(total).__name__)
@@ -71,8 +72,23 @@ for cid in ids:
                     print("EVENTS",cid,{k:v for k,v in (total.get("events",{}) if isinstance(total.get("events"),dict) else {}).items() if k in ["joins","moving_into_group","opening_post","messages","likes","comments"]})
                     print("GOALS",cid,{k:v for k,v in total.items() if any(t in k.lower() for t in ["messag","conversion","goal"]) and isinstance(v,(dict,int,float))})
                 print("DAYS_WITH_ROWS",cid,len(entry.get("rows",[])) if isinstance(entry.get("rows"),list) else "unknown")
-        elif isinstance(st.get("total"),dict):
-            print("TOP_TOTAL",cid,vals(st.get("total",{}).get("base")))
+        top=st.get("total")
+        print("TOP_TOTAL_SHAPE",cid,type(top).__name__,list(top.keys()) if isinstance(top,dict) else (len(top) if isinstance(top,list) else None))
+        if isinstance(top,dict):
+            print("TOP_TOTAL_BASE",cid,vals(top.get("base")))
+            print("TOP_TOTAL_OTHER",cid,{k:vals(v) if k=="base" else list(v.keys())[:15] for k,v in top.items() if isinstance(v,dict)})
     else:
         print("STAT_UNAVAILABLE",cid)
     time.sleep(0.8)
+
+for cid in ids:
+    s=get("/statistics/campaigns/summary.json",{"id":str(cid),"metrics":"base"})
+    if s is None:
+        print("SUMMARY_UNAVAILABLE",cid)
+    else:
+        print("SUMMARY_KEYS",cid,list(s.keys())[:10])
+        print("SUMMARY_ITEM_COUNT",cid,len(s.get("items",[])) if isinstance(s.get("items"),list) else "n/a")
+        top=s.get("total")
+        print("SUMMARY_TOTAL_TYPE",cid,type(top).__name__)
+        if isinstance(top,dict):
+            print("SUMMARY_TOTAL_BASE",cid,vals(top.get("base")))
