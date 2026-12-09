@@ -24,12 +24,33 @@ def main():
         if item.get("ad_plan_id")==TARGET:
             groups.append(item)
     print("GROUP_COUNT",len(groups),"api_total",data.get("count"),flush=True)
+    print("TARGET_GROUPS_INDEX",json.dumps([{"id":i.get("id"),"name":i.get("name"),"status":i.get("status"),"package_id":i.get("package_id")} for i in groups],ensure_ascii=False),flush=True)
     for item in groups[:12]:
         try:
             full=request(api,"GET",f"/api/v2/ad_groups/{item['id']}.json",params={"fields":G_FIELDS})
             print("SUB_GROUP",json.dumps(slim_group(full),ensure_ascii=False),flush=True)
         except Exception as e:
             print("SUB_GROUP_ERROR",item["id"],str(e)[:160],flush=True)
+    # Inspect target subscription ads to match native fields/CTA/community URL and safe template.
+    candidates=[i for i in groups if i.get("status")=="blocked"][:7]
+    for g in candidates:
+        try:
+            bdata=request(api,"GET","/api/v2/banners.json",params={"_campaign_id":str(g["id"]),"limit":4,"fields":"id,name,status,ad_group_id,content,textblocks,urls"})
+            for b in (bdata.get("items") or [])[:2]:
+                blocks=b.get("textblocks") or {}
+                print("TARGET_BANNER",json.dumps({"group_id":g["id"],"id":b.get("id"),"status":b.get("status"),"name":b.get("name"),
+                "textblock_keys":list(blocks.keys()),"cta":(blocks.get("cta_community_vk") or {}).get("text"),
+                "legal_length":len((blocks.get("about_company_115") or {}).get("text","")),
+                "media":{k:v.get("id") for k,v in (b.get("content") or {}).items() if isinstance(v,dict)},
+                "url_keys":list((b.get("urls") or {}).keys()),"primary_url_id":((b.get("urls") or {}).get("primary") or {}).get("id")},ensure_ascii=False),flush=True)
+        except Exception as e:
+            print("TARGET_BANNER_ERROR",g["id"],str(e)[:160],flush=True)
+    for sid in (169616554,169040836):
+        try:
+            bdata=request(api,"GET","/api/v2/banners.json",params={"_campaign_id":str(sid),"limit":10,"fields":"id,name,status,ad_group_id,content,textblocks,urls"})
+            for b in (bdata.get("items") or [])[:2]:
+                print("EXTRA_SOURCE_BANNER",json.dumps({"group_id":sid,"id":b.get("id"),"name":b.get("name"),"media_keys":sorted((b.get("content") or {}).keys()),"media_ids":{k:v.get("id") for k,v in (b.get("content") or {}).items() if isinstance(v,dict)}},ensure_ascii=False),flush=True)
+        except Exception as e: print("EXTRA_SOURCE_ERROR",sid,str(e)[:150],flush=True)
     # Inspect representative source campaign's 14 existing banners without leaking audience or customer data.
     for index,gid in enumerate(SOURCE_GROUPS):
         try:
