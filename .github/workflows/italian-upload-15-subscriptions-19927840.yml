@@ -1,0 +1,54 @@
+name: "ITALIAN SUNRISE — 15 blocked community subscription ads 19927840"
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: italian-sunrise-19927840-subscriptions-20261209
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: >-
+      github.actor == 'nser9444-lang' &&
+      github.event.issue.user.login == 'nser9444-lang' &&
+      github.event.issue.title == '[ITALIAN SUNRISE] CREATE 15 BLOCKED SUBSCRIPTIONS 19927840'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VK_ADS_ACCESS_TOKEN: \${{ secrets.VK_ADS_TOKEN_ITALIAN_SUNRISE }}
+      VK_ADS_SUBSCRIBE_UPLOAD_CONFIRM: CREATE_15_BLOCKED_SUBSCRIPTIONS
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: python -m pip install -r vk_ads_bridge/requirements.txt
+      - name: Compile importer and run existing bridge tests
+        run: |
+          python -m py_compile vk_ads_bridge/upload_15_subscriptions_19927840_20261209.py
+          python -m unittest discover -s vk_ads_bridge/tests -q
+      - name: Create fifteen blocked ad groups and verify each banner
+        run: python -m vk_ads_bridge.upload_15_subscriptions_19927840_20261209
+      - name: Save audit receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: italian-sunrise-15-subscription-ads-20261209
+          path: vkads-receipts/italian-subscriptions-19927840-20261209/report.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Comment outcome without exposing private campaign settings
+        if: always()
+        env:
+          GH_TOKEN: \${{ github.token }}
+          ISSUE_NUMBER: \${{ github.event.issue.number }}
+          JOB_STATUS: \${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "15 отдельных групп и объявлений с целью подписки созданы в кампании 19927840. Все статусы blocked, 4 основных формата и уникальные тексты проверены. Реклама не включалась. Отчёт в артефакте запуска."
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "Операция завершилась ошибкой или частично. Проверьте отчёт в артефакте и кабинет перед повтором. Показы не включались."
+          fi
