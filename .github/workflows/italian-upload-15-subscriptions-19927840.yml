@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      VK_ADS_ACCESS_TOKEN: \${{ secrets.VK_ADS_TOKEN_ITALIAN_SUNRISE }}
+      VK_ADS_ACCESS_TOKEN: ${{ secrets.VK_ADS_TOKEN_ITALIAN_SUNRISE }}
       VK_ADS_SUBSCRIBE_UPLOAD_CONFIRM: CREATE_15_BLOCKED_SUBSCRIPTIONS
     steps:
       - uses: actions/checkout@v4
@@ -43,9 +43,9 @@ jobs:
       - name: Comment outcome without exposing private campaign settings
         if: always()
         env:
-          GH_TOKEN: \${{ github.token }}
-          ISSUE_NUMBER: \${{ github.event.issue.number }}
-          JOB_STATUS: \${{ job.status }}
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           if [ "$JOB_STATUS" = "success" ]; then
             gh issue comment "$ISSUE_NUMBER" --body "15 отдельных групп и объявлений с целью подписки созданы в кампании 19927840. Все статусы blocked, 4 основных формата и уникальные тексты проверены. Реклама не включалась. Отчёт в артефакте запуска."
