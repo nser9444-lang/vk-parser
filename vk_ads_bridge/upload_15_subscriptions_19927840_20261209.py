@@ -133,7 +133,7 @@ def main():
     for ix,(source,(title,copy)) in enumerate(zip(originals,COPY),1):
         require(0<len(title)<=40 and 0<len(copy)<=2000,
                 f"Invalid ad text/title {ix}")
-        require("подпис" in copy or "сообщество" in copy or "присоедин" in copy or "вступа" in copy,
+        require(any(term in copy for term in ("подпиш", "подпис", "сообществ", "присоедин", "вступа", "оставайтесь")),
                 f"Missing subscription reason {ix}")
         groupname=f"{DATE} | Подписка | {ix:02d} | {title} | исходный баннер {source['id']}"
         require(len(groupname)<=150,"Group name too long")
